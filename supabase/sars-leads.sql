@@ -18,6 +18,8 @@ create table if not exists public.sars_leads (
   status text not null default 'partial' check (status in ('partial', 'submitted')),
   last_step int not null default 0,
   situation text,
+  business_name text,
+  staff text,
   need text,
   timing text,
   area text,
@@ -37,6 +39,11 @@ create table if not exists public.sars_leads (
   crm_synced boolean not null default false,
   crm_client_id text
 );
+
+-- Added for the business-only form (Dec 2026). Safe on an existing table.
+-- situation now holds the business type answer.
+alter table public.sars_leads add column if not exists business_name text;
+alter table public.sars_leads add column if not exists staff text;
 
 alter table public.sars_leads enable row level security;
 revoke all on table public.sars_leads from anon, authenticated;
@@ -66,7 +73,7 @@ begin
 
   insert into public.sars_leads as s (
     session_id, event_id, status, last_step,
-    situation, need, timing, area,
+    situation, business_name, staff, need, timing, area,
     first_name, whatsapp, email, whatsapp_consent, qualified,
     utm_source, utm_medium, utm_campaign, utm_content, fbclid, user_agent,
     submitted_at
@@ -76,6 +83,8 @@ begin
     case when p->>'status' = 'submitted' then 'submitted' else 'partial' end,
     least(greatest(coalesce((p->>'last_step')::int, 0), 0), 20),
     left(p->>'situation', 100),
+    left(p->>'business_name', 120),
+    left(p->>'staff', 100),
     left(p->>'need', 100),
     left(p->>'timing', 100),
     left(p->>'area', 100),
@@ -101,6 +110,8 @@ begin
     end,
     last_step = greatest(s.last_step, excluded.last_step),
     situation = coalesce(excluded.situation, s.situation),
+    business_name = coalesce(excluded.business_name, s.business_name),
+    staff = coalesce(excluded.staff, s.staff),
     need = coalesce(excluded.need, s.need),
     timing = coalesce(excluded.timing, s.timing),
     area = coalesce(excluded.area, s.area),

@@ -9,9 +9,9 @@
 
 /** {{gold}} and __underlined__ markers are rendered by RichText; stripMarkup() removes them. */
 export const hero = {
-  eyebrow: "For business owners and taxpayers in Cape Town",
-  headline: "{{Behind with SARS}}, or not sure where you stand? Watch this first.",
-  sub: "SARS can charge a __penalty for every month__ a __return is late__. In about 3 minutes, see how a registered SARS Tax Practitioner gets you back up to date.",
+  eyebrow: "For business owners in Cape Town",
+  headline: "{{Is your business behind with SARS}}, or not sure where it stands? Watch this first.",
+  sub: "Company tax, VAT, PAYE and the monthly books. See how a __registered SARS Tax Practitioner__ gets your business back up to date, and keeps it there.",
   cta: "Check where I stand",
   ctaNote: "Takes about a minute. Then we WhatsApp you. Free, no obligation.",
 };
@@ -60,8 +60,8 @@ export const testimonialsSection = {
 /* /sars/apply: one question per screen                                */
 /* ------------------------------------------------------------------ */
 
-export type ChoiceKey = "need" | "timing" | "area";
-export type ContactKey = "first_name" | "whatsapp" | "email";
+export type ChoiceKey = "situation" | "need" | "staff" | "timing" | "area";
+export type ContactKey = "first_name" | "business_name" | "whatsapp" | "email";
 
 export interface ChoiceStep {
   kind: "choice";
@@ -93,13 +93,23 @@ export interface ContactStep {
 
 export type ApplyStep = ChoiceStep | ContactStep;
 
-export const needOptions = [
-  "Behind on returns or penalties",
-  "A SARS letter or audit",
-  "Monthly bookkeeping or payroll",
-  "Company or CIPC registration",
-  "Not sure, I want a check-up",
+/** Q1. Only a registered company, or a company being registered, counts as a Lead (see isQualified). */
+export const situationOptions = [
+  "Company (Pty) Ltd or CC",
+  "Starting a company, not registered yet",
+  "Sole proprietor",
+  "It's for my personal tax",
 ] as const;
+
+export const needOptions = [
+  "Monthly bookkeeping and payroll",
+  "Company tax, VAT or PAYE is behind",
+  "A SARS letter, audit or debt",
+  "Switching from our current accountant",
+  "Registering a new company",
+] as const;
+
+export const staffOptions = ["Just me", "2 to 5", "6 to 20", "More than 20"] as const;
 
 /** The last option marks the visitor as not ready yet (see isQualified). */
 export const timingOptions = ["This week", "This month", "Just looking"] as const;
@@ -114,9 +124,21 @@ export const areaOptions = [
 export const applyQuestions: ApplyStep[] = [
   {
     kind: "choice",
+    key: "situation",
+    question: "What kind of business do you run?",
+    options: situationOptions,
+  },
+  {
+    kind: "choice",
     key: "need",
-    question: "What do you need help with most?",
+    question: "What does the business need help with most?",
     options: needOptions,
+  },
+  {
+    kind: "choice",
+    key: "staff",
+    question: "How many people are on the payroll?",
+    options: staffOptions,
   },
   {
     kind: "choice",
@@ -127,13 +149,13 @@ export const applyQuestions: ApplyStep[] = [
   {
     kind: "choice",
     key: "area",
-    question: "Where are you based?",
+    question: "Where is the business based?",
     options: areaOptions,
   },
   {
     kind: "contact",
     question: "Where should we WhatsApp you?",
-    sub: "Someone from our team will message you to set up your free consultation.",
+    sub: "Someone from our team will message you to set up a free consultation for your business.",
     fields: [
       {
         key: "first_name",
@@ -143,6 +165,15 @@ export const applyQuestions: ApplyStep[] = [
         autoComplete: "given-name",
         required: true,
         error: "Please add your first name.",
+      },
+      {
+        key: "business_name",
+        label: "Business name",
+        input: "text",
+        placeholder: "Smith Plumbing (Pty) Ltd",
+        autoComplete: "organization",
+        required: true,
+        error: "Please add the business name, or the name you plan to use.",
       },
       {
         key: "whatsapp",
@@ -157,7 +188,7 @@ export const applyQuestions: ApplyStep[] = [
         key: "email",
         label: "Email (optional)",
         input: "email",
-        placeholder: "you@example.co.za",
+        placeholder: "you@yourbusiness.co.za",
         autoComplete: "email",
         required: false,
         error: "That email address doesn't look right.",
@@ -187,17 +218,20 @@ export const nextStep = {
   headlineNamed: "Thanks, {name}. We've got your details.",
   /** [WAYNE] Only promise a time the team can keep every time, December included. */
   sub: "Someone from our team will WhatsApp you within one business day. Want to start now? Message us below.",
+  /** Shown when the form says this is not a registered company (or a company being registered). */
+  subNotFit:
+    "Thanks for your interest. Our team focuses on registered companies. If your business is a company, message us below and we'll take it from there.",
   whatsappButton: "Message us on WhatsApp",
   /** "{name}" is replaced. Goes into the wa.me link text, never the page URL. */
-  whatsappMessage: "Hi BizXcel, I just filled in the SARS form on your website. My name is {name}.",
-  whatsappMessageNoName: "Hi BizXcel, I just filled in the SARS form on your website.",
+  whatsappMessage: "Hi BizXcel, I just filled in the business form on your website. My name is {name}.",
+  whatsappMessageNoName: "Hi BizXcel, I just filled in the business form on your website.",
   prepTitle: "Have these handy for your consultation",
   prep: [
-    "Any SARS letters or emails you've had",
-    "Your SARS eFiling login, if you have one",
-    "Which tax years you think are outstanding",
+    "Any SARS letters or emails the business has had",
+    "Your company registration number",
+    "The business's SARS eFiling login, if you have one",
   ],
-  reassurance: "No judgement. Most people who come to us are a little behind.",
+  reassurance: "No judgement. Most businesses that come to us are a little behind.",
 };
 
 export const privacyNote = {

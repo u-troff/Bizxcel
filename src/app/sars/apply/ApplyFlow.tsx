@@ -357,7 +357,7 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
     });
 
     // For the thank-you page and the Contact event. Never put in a URL.
-    saveLead({ name, phone, email });
+    saveLead({ name, phone, email, qualified });
 
     if (qualified && !s.leadFired) {
       // Lead is what the campaign optimises for. Browser and server copies
@@ -384,7 +384,8 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
         // The browser event already fired. A failed mirror must not show.
       });
     } else if (!qualified) {
-      trackCustom("Apply_JustLooking");
+      // Two different reasons, kept apart so audiences can tell them apart.
+      trackCustom(answers.timing === "Just looking" ? "Apply_JustLooking" : "Apply_NotBusiness");
     }
 
     update({ answers, done: true, leadFired: s.leadFired || qualified });
