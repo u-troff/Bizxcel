@@ -150,10 +150,47 @@ as $$
    where session_id = left(p_session_id, 64);
 $$;
 
+-- Read-only list for the /admin page on the website. The anon key is not
+-- secret enough to protect phone numbers, so this refuses unless the caller
+-- sends the long random key whose SHA-256 is below (the key itself is
+-- SARS_ADMIN_DB_KEY on the website, never in this file). To change the key:
+-- make a new one, put its SHA-256 here, run this file again, update the website.
+create or replace function public.sars_leads_admin_list(p_key text, p_limit int default 300)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_key is null
+     or encode(sha256(convert_to(p_key, 'utf8')), 'hex')
+        <> 'e4d368970ac5d7e6c9a7a6acc32235c01230fd680f8eaebb73d1fde5e12778f3' then
+    raise exception 'forbidden';
+  end if;
+
+  return coalesce(
+    (select jsonb_agg(to_jsonb(t))
+       from (
+         select id, created_at, updated_at, status, last_step,
+                situation, business_name, staff, need, timing, area,
+                first_name, whatsapp, email, qualified,
+                utm_source, utm_medium, utm_campaign, utm_content,
+                crm_synced
+           from public.sars_leads
+          order by created_at desc
+          limit least(greatest(coalesce(p_limit, 300), 1), 1000)
+       ) t),
+    '[]'::jsonb
+  );
+end;
+$$;
+
 revoke all on function public.sars_lead_save(jsonb) from public;
 revoke all on function public.sars_lead_mark_synced(text, text) from public;
+revoke all on function public.sars_leads_admin_list(text, int) from public;
 grant execute on function public.sars_lead_save(jsonb) to anon, service_role;
 grant execute on function public.sars_lead_mark_synced(text, text) to anon, service_role;
+grant execute on function public.sars_leads_admin_list(text, int) to anon, service_role;
 
 -- Drop-off per question:
 --   select last_step, count(*) from sars_leads group by 1 order by 1;

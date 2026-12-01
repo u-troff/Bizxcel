@@ -3,9 +3,14 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-/** Paid-traffic landing pages that run without the site header, footer or floating buttons. */
+/** Paid-traffic landing pages, and the private /admin page, run without the site header, footer or floating buttons. */
 function isLandingPath(pathname: string | null) {
-  return pathname === "/sars" || Boolean(pathname?.startsWith("/sars/"));
+  return (
+    pathname === "/sars" ||
+    Boolean(pathname?.startsWith("/sars/")) ||
+    pathname === "/admin" ||
+    Boolean(pathname?.startsWith("/admin/"))
+  );
 }
 
 /**
