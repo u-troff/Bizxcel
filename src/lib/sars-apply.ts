@@ -7,6 +7,8 @@ import {
   applyQuestions,
   areaOptions,
   needOptions,
+  situationOptions,
+  staffOptions,
   timingOptions,
   type ChoiceKey,
   type ContactKey,
@@ -16,24 +18,41 @@ export type ApplyAnswers = Partial<Record<ChoiceKey | ContactKey, string>>;
 
 /** The allowed options for each choice question. Anything else is rejected. */
 export const CHOICE_OPTIONS: Record<ChoiceKey, readonly string[]> = {
+  situation: situationOptions,
   need: needOptions,
+  staff: staffOptions,
   timing: timingOptions,
   area: areaOptions,
 };
 
 export const CHOICE_KEYS = Object.keys(CHOICE_OPTIONS) as ChoiceKey[];
-export const CONTACT_KEYS: ContactKey[] = ["first_name", "whatsapp", "email"];
+export const CONTACT_KEYS: ContactKey[] = ["first_name", "business_name", "whatsapp", "email"];
 
 /** Number of screens in the flow. */
 export const TOTAL_STEPS = applyQuestions.length;
 
+/** Business types that count. Sole proprietors and personal tax do not. */
+const QUALIFYING_SITUATIONS: readonly string[] = [situationOptions[0], situationOptions[1]];
+
+/** The Q1 answer that ends the flow early (see personalTaxStop). */
+export const PERSONAL_TAX_OPTION = situationOptions[3];
+
+export function isPersonalTax(answers: ApplyAnswers): boolean {
+  return answers.situation === PERSONAL_TAX_OPTION;
+}
+
 /**
- * "Just looking" is not counted as a Lead, so the ad campaign optimises for
- * people who want it sorted. They still get the thank-you page and the
- * WhatsApp follow-up.
+ * A Lead is a registered company (or one being registered) that wants it
+ * sorted this week or this month. Everyone else still reaches the thank-you
+ * page, but never fires Lead, so the campaign optimises for businesses.
  */
 export function isQualified(answers: ApplyAnswers): boolean {
-  return answers.timing !== undefined && answers.timing !== "Just looking";
+  return (
+    answers.situation !== undefined &&
+    QUALIFYING_SITUATIONS.includes(answers.situation) &&
+    answers.timing !== undefined &&
+    answers.timing !== "Just looking"
+  );
 }
 
 /**
@@ -60,6 +79,10 @@ export function cleanContact(key: ContactKey, raw: unknown): string | null {
 
   if (key === "first_name") {
     if (!value || value.length > 60) return null;
+    return value;
+  }
+  if (key === "business_name") {
+    if (!value || value.length > 120) return null;
     return value;
   }
   if (key === "whatsapp") {

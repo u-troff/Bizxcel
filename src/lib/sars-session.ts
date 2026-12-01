@@ -11,6 +11,8 @@ export interface StoredLead {
   name?: string;
   email?: string;
   phone?: string;
+  /** False when the form said this is not a business we serve. */
+  qualified?: boolean;
 }
 
 export interface UtmParams {

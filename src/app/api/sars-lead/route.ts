@@ -113,13 +113,17 @@ async function sendToCrm(lead: SubmittedLead): Promise<string | null> {
       campaign: lead.utm.utm_campaign ?? null,
       // Read by the CRM once it supports sending the welcome from this route
       // (see docs/crm-intake-welcome-prompt.md). Ignored until then.
-      sendWelcome: true,
+      // Only businesses that qualify get the automatic welcome.
+      sendWelcome: lead.qualified,
       problem: answers.need ?? null,
       whatsappConsent: true,
       answers: {
-        "What do you need help with most?": answers.need,
+        "Business name": answers.business_name,
+        "What kind of business do you run?": answers.situation,
+        "What does the business need help with most?": answers.need,
+        "How many people are on the payroll?": answers.staff,
         "How soon do you want it sorted?": answers.timing,
-        "Where are you based?": answers.area,
+        "Where is the business based?": answers.area,
         qualified: lead.qualified,
         utm_source: lead.utm.utm_source,
         utm_medium: lead.utm.utm_medium,
@@ -145,9 +149,12 @@ function emailHtml(lead: SubmittedLead): string {
   const a = lead.answers;
   const rows: [string, string | undefined][] = [
     ["First name", a.first_name],
+    ["Business", a.business_name],
     ["WhatsApp", a.whatsapp],
     ["Email", a.email],
+    ["Business type", a.situation],
     ["Needs help with", a.need],
+    ["Payroll", a.staff],
     ["How soon", a.timing],
     ["Based in", a.area],
     ["Ad", lead.utm.utm_content],
@@ -180,7 +187,7 @@ async function afterSubmit(lead: SubmittedLead, supabaseOn: boolean) {
 
   try {
     await sendNotificationEmail({
-      subject: `SARS lead: ${a.first_name} (${a.need}, ${a.timing})${lead.qualified ? "" : " JUST LOOKING"}`,
+      subject: `Business lead: ${a.business_name ?? a.first_name} (${a.need}, ${a.timing})${lead.qualified ? "" : " NOT A FIT"}`,
       html: emailHtml(lead),
       replyTo: a.email || undefined,
     });
@@ -237,7 +244,7 @@ export async function POST(request: NextRequest) {
 
   let qualified: boolean | undefined;
   if (action === "submit") {
-    const missing = [...CHOICE_KEYS, "first_name", "whatsapp"].filter(
+    const missing = [...CHOICE_KEYS, "first_name", "business_name", "whatsapp"].filter(
       (k) => !answers[k as keyof ApplyAnswers],
     );
     if (missing.length) return bad(`Missing: ${missing.join(", ")}`);

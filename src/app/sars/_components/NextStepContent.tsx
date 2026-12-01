@@ -17,6 +17,9 @@ const firstName = (): string | null => {
   return word.charAt(0).toLocaleUpperCase() + word.slice(1);
 };
 
+/** "no" only when the form said this is not a business we serve. */
+const fitState = (): "yes" | "no" => (readLead().qualified === false ? "no" : "yes");
+
 // sessionStorage never changes while this page is open, so there is nothing
 // to subscribe to.
 const subscribe = () => () => {};
@@ -29,6 +32,7 @@ const subscribe = () => () => {};
  */
 export default function NextStepContent() {
   const name = useSyncExternalStore(subscribe, firstName, () => null);
+  const fit = useSyncExternalStore(subscribe, fitState, () => "yes" as const);
 
   const headline = name ? nextStep.headlineNamed.replace("{name}", name) : nextStep.headline;
   const message = name
@@ -43,7 +47,9 @@ export default function NextStepContent() {
         <h1 className="mt-3 text-[2rem] font-semibold leading-[1.15] text-ink md:text-5xl">
           {headline}
         </h1>
-        <p className="mt-5 text-lg leading-relaxed text-body">{nextStep.sub}</p>
+        <p className="mt-5 text-lg leading-relaxed text-body">
+          {fit === "no" ? nextStep.subNotFit : nextStep.sub}
+        </p>
 
         <a
           href={href}

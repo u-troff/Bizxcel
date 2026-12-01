@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import {
   applyQuestions,
   applyUi,
+  personalTaxStop,
   privacyNote,
   type ChoiceKey,
   type ContactKey,
   type ContactStep,
 } from "@/lib/sars-content";
-import { cleanContact, isQualified, type ApplyAnswers } from "@/lib/sars-apply";
+import { cleanContact, isPersonalTax, isQualified, type ApplyAnswers } from "@/lib/sars-apply";
 import {
   readCookie,
   readUtm,
@@ -270,6 +271,8 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
   // True once the visitor has moved the flow themselves. Stops the scroll below
   // from running when the page first loads.
   const interacted = useRef(false);
+  // Apply_NotBusiness for a personal tax answer fires once per page load.
+  const stopFired = useRef(false);
 
   useEffect(() => {
     const pending = timers.current;
@@ -333,6 +336,12 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
       answers: { [key]: value },
     });
     update({ answers, step });
+
+    // Personal tax ends here: the screen below replaces the next question.
+    if (isPersonalTax(answers) && !stopFired.current) {
+      stopFired.current = true;
+      trackCustom("Apply_NotBusiness");
+    }
   }
 
   function submitContact(values: ApplyAnswers) {
@@ -357,7 +366,7 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
     });
 
     // For the thank-you page and the Contact event. Never put in a URL.
-    saveLead({ name, phone, email });
+    saveLead({ name, phone, email, qualified });
 
     if (qualified && !s.leadFired) {
       // Lead is what the campaign optimises for. Browser and server copies
@@ -384,7 +393,8 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
         // The browser event already fired. A failed mirror must not show.
       });
     } else if (!qualified) {
-      trackCustom("Apply_JustLooking");
+      // Two different reasons, kept apart so audiences can tell them apart.
+      trackCustom(answers.timing === "Just looking" ? "Apply_JustLooking" : "Apply_NotBusiness");
     }
 
     update({ answers, done: true, leadFired: s.leadFired || qualified });
@@ -418,6 +428,8 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
 
   const question = applyQuestions[Math.min(state.step, total - 1)];
   const progress = state.done ? 1 : state.step / total;
+  // Right after Q1 with a personal tax answer. Back (or the button) returns to Q1.
+  const stopped = state.step === 1 && isPersonalTax(state.answers) && !state.done;
 
   return (
     <div
@@ -470,7 +482,11 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
             </svg>
             {applyUi.back}
           </button>
-          <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          <span
+            className={`font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted ${
+              stopped ? "invisible" : ""
+            }`}
+          >
             {applyUi.progress
               .replace("{n}", String(Math.min(state.step + 1, total)))
               .replace("{total}", String(total))}
@@ -486,16 +502,27 @@ export default function ApplyFlow({ embedded = false }: { embedded?: boolean }) 
         >
           {embedded ? (
             <h2 className="text-[1.75rem] font-semibold leading-[1.15] text-ink sm:text-4xl">
-              {question.question}
+              {stopped ? personalTaxStop.title : question.question}
             </h2>
           ) : (
             <h1 className="text-[1.75rem] font-semibold leading-[1.15] text-ink sm:text-4xl">
-              {question.question}
+              {stopped ? personalTaxStop.title : question.question}
             </h1>
           )}
 
           <div className="mt-6 sm:mt-8">
-            {question.kind === "choice" ? (
+            {stopped ? (
+              <>
+                <p className="text-lg leading-relaxed text-body">{personalTaxStop.body}</p>
+                <button
+                  type="button"
+                  onClick={back}
+                  className="mt-6 w-full rounded-[6px] bg-gold px-6 py-5 font-sans text-lg font-semibold text-white transition-colors hover:bg-gold-hover"
+                >
+                  {personalTaxStop.change}
+                </button>
+              </>
+            ) : question.kind === "choice" ? (
               <ul className="space-y-3">
                 {question.options.map((option) => {
                   const picked = tapped === option || state.answers[question.key] === option;
