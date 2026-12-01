@@ -15,7 +15,7 @@ It accepts `Lead` and `Contact` only.
 | `Apply_Start` | custom | `ApplyFlow`, /sars (embedded) and /sars/apply | First answer on /sars (the form is on every page view, so page load is not a start). On /sars/apply, the first visit. | once per visitor (sessionStorage) |
 | `Apply_Step` `{ step, key }` | custom | `ApplyFlow` | Each answer, and the contact screen | per answer |
 | `Apply_JustLooking` | custom | `ApplyFlow` | Submitted with timing "Just looking" (whatever the business type) | once |
-| `Apply_NotBusiness` | custom | `ApplyFlow` | Submitted with "Sole proprietor" or "It's for my personal tax", and timing "This week" or "This month" | once |
+| `Apply_NotBusiness` | custom | `ApplyFlow` | "It's for my personal tax" on the first question (the flow stops there, no contact screen), or submitted with "Sole proprietor" and timing "This week" or "This month" | once per page load |
 | `Lead` | standard, browser + server | `ApplyFlow` | Submitted by a company ("Company (Pty) Ltd or CC") or one being registered ("Starting a company, not registered yet") that picked "This week" or "This month" | the flow's `eventId`, also stored on the sars_leads row |
 | `Contact` | standard, browser + server | `trackWhatsAppContact`, /sars/next-step | WhatsApp button tap | `wa_` + the `eid` URL param |
 
@@ -58,5 +58,6 @@ URL is the random `eid`. The server hashes them before they go to Meta.
    - Company, "This month": Lead fires once (browser + server, deduplicated), the thank-you page shows the normal text.
    - Sole proprietor, "This week": no Lead, `Apply_NotBusiness` fires, the thank-you page shows the "registered companies" text.
    - Company, "Just looking": no Lead, `Apply_JustLooking` fires.
+   - "It's for my personal tax" on the first question: the flow stops with "We focus on businesses", `Apply_NotBusiness` fires, no Lead. "Change my answer" returns to the first question.
 3. Check the rows in `sars_leads` (business name and payroll size are filled), and the lead in the CRM pipeline.
 4. After changing `supabase/sars-leads.sql`, re-run it in the CRM's Supabase project. It is safe to run again.

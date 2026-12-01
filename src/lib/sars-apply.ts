@@ -34,6 +34,13 @@ export const TOTAL_STEPS = applyQuestions.length;
 /** Business types that count. Sole proprietors and personal tax do not. */
 const QUALIFYING_SITUATIONS: readonly string[] = [situationOptions[0], situationOptions[1]];
 
+/** The Q1 answer that ends the flow early (see personalTaxStop). */
+export const PERSONAL_TAX_OPTION = situationOptions[3];
+
+export function isPersonalTax(answers: ApplyAnswers): boolean {
+  return answers.situation === PERSONAL_TAX_OPTION;
+}
+
 /**
  * A Lead is a registered company (or one being registered) that wants it
  * sorted this week or this month. Everyone else still reaches the thank-you

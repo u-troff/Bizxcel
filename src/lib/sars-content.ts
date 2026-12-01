@@ -18,7 +18,7 @@ export const hero = {
 
 /** The headline above the embedded form. {{gold}} markers are rendered by RichText. */
 export const formSection = {
-  title: "{{Fill in the form}} below to check where you stand.",
+  title: "{{Fill in the form}} below to check where your business stands.",
 };
 
 export interface Testimonial {
@@ -38,14 +38,14 @@ export interface Testimonial {
 export const testimonials: Testimonial[] = [
   {
     videoId: "pefvhrb7lg",
-    label: "Client testimonial",
+    label: "Business owner",
     duration: "0:41",
     poster:
       "https://embed-ssl.wistia.com/deliveries/461b928aa946e8338e5848f546fb18b0.jpg?image_crop_resized=960x540",
   },
   {
     videoId: "a8nbzyceds",
-    label: "Client testimonial",
+    label: "Business owner",
     duration: "1:06",
     poster:
       "https://embed-ssl.wistia.com/deliveries/11ceca5d28dd9f9296923d4238263faa.jpg?image_crop_resized=960x540",
@@ -200,11 +200,18 @@ export const applyQuestions: ApplyStep[] = [
   },
 ];
 
+/** Shown straight after Q1 when the answer is "It's for my personal tax". No more questions, no contact details. */
+export const personalTaxStop = {
+  title: "We focus on businesses.",
+  body: "We can't help with personal tax here. If you also run a business, change your answer and carry on.",
+  change: "Change my answer",
+};
+
 export const applyUi = {
   back: "Back",
   /** "{n}" and "{total}" are replaced. */
   progress: "{n} of {total}",
-  pageTitle: "Check where you stand | BizXcel Kuils River",
+  pageTitle: "Check where your business stands | BizXcel Kuils River",
 };
 
 /* ------------------------------------------------------------------ */
